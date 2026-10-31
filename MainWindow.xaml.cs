@@ -15,6 +15,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
+using NachoConverter;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -37,6 +38,9 @@ namespace NachoVC
             }
             InitializeComponent();
         }
+
+        string ffprobePath = Path.Combine(AppContext.BaseDirectory,"Assets","ffmpeg","bin","ffprobe.exe");
+
         HashSet<string> videoSuffix = new(StringComparer.OrdinalIgnoreCase)
         {
             ".mp4",".mkv",".avi",".mov",".wmv",".flv",".webm",".m4v",".mpeg",".mpg",".3gp",".ts",".mts",".m2ts",
@@ -66,7 +70,9 @@ namespace NachoVC
             if (videoSuffix.Contains(Path.GetExtension(items[0].Path)))
             {
                 MainFrame.Navigate(typeof(Video));
-                StatusText.Text = "Status: Ready";
+                StatusText.Text = "Status: Loading";
+                FFprobe ffprobe = new(ffprobePath);
+                await ffprobe.GetMediaInfoAsync(items[0].Path);
             }
             else if (audioSuffix.Contains(Path.GetExtension(items[0].Path)))
             {
@@ -79,7 +85,6 @@ namespace NachoVC
                 StatusText.Text = "Status: Error ❌";
             }
             PathTextBox.Text = items[0].Path;
-
 
         }
     }

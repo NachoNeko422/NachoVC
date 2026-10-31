@@ -41,6 +41,9 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.4" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\NachoConverts\NachoConverts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Update="Assets\img\Error.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
