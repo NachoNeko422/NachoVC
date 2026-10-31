@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "NachoVC (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "NachoVC (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
