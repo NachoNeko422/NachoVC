@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
@@ -11,8 +11,11 @@
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
     <EnableMsixTooling>true</EnableMsixTooling>
-    <Nullable>enable</Nullable>
+    <Nullable>disable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <None Remove="Assets\dll\FFprobe.dll" />
+  </ItemGroup>
 
   <ItemGroup>
     <Content Include="Assets\SplashScreen.scale-200.png" />
@@ -39,6 +42,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.4" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
   <ItemGroup>
     <Content Update="Assets\img\Error.png">
@@ -64,11 +68,8 @@
     </Page>
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Assets\dll\" />
-  </ItemGroup>
-  <ItemGroup>
     <Reference Include="NachoConverts">
-      <HintPath>Assets\dll\FFprobe.dll</HintPath>
+      <HintPath>Assets\dll\NachoConverts.dll</HintPath>
     </Reference>
   </ItemGroup>
 

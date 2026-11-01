@@ -13,6 +13,9 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using System.Threading.Tasks;
+using System.Text.Json.Nodes;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -35,6 +38,57 @@ public sealed partial class Video : Page
         ResolutionButton43.Visibility = Visibility.Collapsed;
         ResolutionButton916.Visibility = Visibility.Collapsed;
         FPSChange.Visibility = Visibility.Collapsed;
+
+        ReadVideoInfo();
+    }
+
+    //读取视频信息
+    VideoInfo videoInfo = new();
+    AudioInfo audioInfo = new();
+    private void ReadVideoInfo()
+    {
+        JObject json = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "info.json")));
+        JArray streams = (JArray)json["streams"];
+
+        if (streams is null)
+            return;
+        foreach (JObject stream in streams)
+        {
+            string type = (string)stream["codec_type"];
+
+            if (type == "video")
+            {
+                videoInfo.codec_name = (string)stream["codec_name"];
+                videoInfo.width = (string)stream["width"];
+                videoInfo.height = (string)stream["height"];
+                videoInfo.display_aspect_ratio = (string)stream["display_aspect_ratio"];
+                videoInfo.pix_fmt = (string)stream["pix_fmt"];
+                videoInfo.r_frame_rate = (string)stream["r_frame_rate"];
+                videoInfo.duration = (string)stream["duration"];
+
+            }
+            else if (type == "audio")
+            {
+                audioInfo.codec_name = (string)stream["codec_name"];
+                audioInfo.codec_type = (string)stream["codec_type"];
+                audioInfo.sample_rate = (string)stream["sample_rate"];
+                audioInfo.channels = (string)stream["channels"];
+                audioInfo.channel_layout = (string)stream["channel_layout"];
+            }
+        }
+        //视频信息
+        codec_name_videoinfo.Text = videoInfo.codec_name;
+        resolution_videoinfo.Text = $"{videoInfo.width}x{videoInfo.height}";
+        display_aspect_ratio_videoinfo.Text = videoInfo.display_aspect_ratio;
+        pix_fmt_videoinfo.Text = videoInfo.pix_fmt;
+        r_frame_rate_videoinfo.Text = videoInfo.r_frame_rate;
+        duration_videoinfo.Text = videoInfo.duration;
+
+        //音频信息
+        codec_name_audioinfo.Text = audioInfo.codec_name;
+        sample_rate.Text = audioInfo.sample_rate;
+        channels_audioinfo.Text = audioInfo.channels;
+        channel_layout_audioinfo.Text = audioInfo.channel_layout;
     }
 
     //切换目标格式的功能

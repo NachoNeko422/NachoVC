@@ -40,7 +40,7 @@ namespace NachoVC
         }
 
         string ffprobePath = Path.Combine(AppContext.BaseDirectory,"Assets","ffmpeg","bin","ffprobe.exe");
-
+        
         HashSet<string> videoSuffix = new(StringComparer.OrdinalIgnoreCase)
         {
             ".mp4",".mkv",".avi",".mov",".wmv",".flv",".webm",".m4v",".mpeg",".mpg",".3gp",".ts",".mts",".m2ts",
@@ -69,10 +69,20 @@ namespace NachoVC
             if (items.Count == 0) return;
             if (videoSuffix.Contains(Path.GetExtension(items[0].Path)))
             {
-                MainFrame.Navigate(typeof(Video));
+                
                 StatusText.Text = "Status: Loading";
                 FFprobe ffprobe = new(ffprobePath);
-                await ffprobe.GetMediaInfoAsync(items[0].Path);
+                int result = await ffprobe.GetMediaInfoAsync(items[0].Path);
+                bool status = true;
+                while(status)
+                {
+                    if(result == 0)
+                    {
+                        status = false;
+                    }
+                }
+                MainFrame.Navigate(typeof(Video));
+                StatusText.Text = "Status: Ready";
             }
             else if (audioSuffix.Contains(Path.GetExtension(items[0].Path)))
             {
