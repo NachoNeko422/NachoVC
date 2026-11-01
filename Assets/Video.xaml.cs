@@ -16,6 +16,7 @@ using System.Threading.Tasks;
 using System.Text.Json.Nodes;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -39,15 +40,18 @@ public sealed partial class Video : Page
         ResolutionButton916.Visibility = Visibility.Collapsed;
         FPSChange.Visibility = Visibility.Collapsed;
 
-        ReadVideoInfo();
+        string id = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "GUID.txt"));
+        File.Delete(Path.Combine(AppContext.BaseDirectory, "GUID.txt"));
+        ReadVideoInfo(id);
     }
 
     //读取视频信息
     VideoInfo videoInfo = new();
     AudioInfo audioInfo = new();
-    private void ReadVideoInfo()
+
+    private void ReadVideoInfo(string id)
     {
-        JObject json = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "info.json")));
+        JObject json = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{id}.json")));
         JArray streams = (JArray)json["streams"];
 
         if (streams is null)
@@ -76,6 +80,7 @@ public sealed partial class Video : Page
                 audioInfo.channel_layout = (string)stream["channel_layout"];
             }
         }
+
         //视频信息
         codec_name_videoinfo.Text = videoInfo.codec_name;
         resolution_videoinfo.Text = $"{videoInfo.width}x{videoInfo.height}";
@@ -89,6 +94,8 @@ public sealed partial class Video : Page
         sample_rate.Text = audioInfo.sample_rate;
         channels_audioinfo.Text = audioInfo.channels;
         channel_layout_audioinfo.Text = audioInfo.channel_layout;
+
+        CoverImage.Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{id}.jpg")));
     }
 
     //切换目标格式的功能

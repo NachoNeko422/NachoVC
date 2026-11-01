@@ -208,7 +208,7 @@
             <!--视频缩略图-->
             <Border Background="#262626" CornerRadius="6" Width="426" Height="253"
                     Margin="-30 0 0 0">
-                
+                <Image x:Name="CoverImage"/>
             </Border>
             <Grid Width="400" Height="250" Margin="-30 10 0 0">
                 <Grid.ColumnDefinitions>

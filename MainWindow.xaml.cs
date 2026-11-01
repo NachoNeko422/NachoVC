@@ -6,16 +6,17 @@ using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
+using NachoConverter;
 using NachoVC.Assets;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
+using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
-using NachoConverter;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -25,6 +26,9 @@ namespace NachoVC
     /// <summary>
     /// An empty window that can be used on its own or navigated to within a Frame.
     /// </summary>
+    /// 
+
+    
     public sealed partial class MainWindow : Window
     {
         public MainWindow()
@@ -35,11 +39,17 @@ namespace NachoVC
             if (presenter != null)
             {
                 presenter.IsResizable = false;
+                presenter.IsMaximizable = false;
             }
             InitializeComponent();
+            if (!Directory.Exists(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp")))
+            {
+                Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp"));
+            }
+            AppWindow.Closing += AppWindow_Closing;
         }
 
-        string ffprobePath = Path.Combine(AppContext.BaseDirectory,"Assets","ffmpeg","bin","ffprobe.exe");
+        string FPath = Path.Combine(AppContext.BaseDirectory,"Assets","ffmpeg","bin");
         
         HashSet<string> videoSuffix = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -51,6 +61,17 @@ namespace NachoVC
             ".mp3",".aac",".opus",".vorbis",".ac3",".eac3",".dts",".truehd",".mlp",".flac",".alac",".ape",".wav",
             ".aiff",".pcm_s16le",".pcm_s24le",".pcm_s32le",".wma",".mp2",".amr_nb",".amr_wb"
         };
+
+        private void AppWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
+        {
+            string tempPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Temp");
+
+            if (Directory.Exists(tempPath))
+            {
+                Directory.Delete(tempPath, true);
+            }
+        }
+
         private void PathTextBox_DragOver(object sender, DragEventArgs e)
         {
             if (e.DataView.Contains(StandardDataFormats.StorageItems))
@@ -71,18 +92,24 @@ namespace NachoVC
             {
                 
                 StatusText.Text = "Status: Loading";
-                FFprobe ffprobe = new(ffprobePath);
-                int result = await ffprobe.GetMediaInfoAsync(items[0].Path);
-                bool status = true;
-                while(status)
+                string GUID = $"{Guid.NewGuid():N}";
+                File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"GUID.txt"),GUID);
+                NachoConvert nachoDLL = new(FPath,GUID);
+
+                Task<int> infoTask = nachoDLL.GetMediaInfoAsync(items[0].Path);
+                Task<int> coverTask = nachoDLL.GetThumbnailAsync(items[0].Path);
+
+                int[] results = await Task.WhenAll(infoTask, coverTask);
+
+                int infoResult = results[0];
+                int coverResult = results[1];
+
+                if (infoResult == 0 && coverResult == 0)
                 {
-                    if(result == 0)
-                    {
-                        status = false;
-                    }
+                    MainFrame.Navigate(typeof(Video));
+                    StatusText.Text = "Status: Ready";
                 }
-                MainFrame.Navigate(typeof(Video));
-                StatusText.Text = "Status: Ready";
+                
             }
             else if (audioSuffix.Contains(Path.GetExtension(items[0].Path)))
             {
