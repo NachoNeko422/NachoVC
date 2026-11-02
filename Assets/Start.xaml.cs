@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.Windows.AppLifecycle;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -42,7 +43,8 @@ namespace NachoVC.Assets
         public string frame { get; set; }
         public string fileOutputPath { get; set; }
         public string nb_frames { get; set; }
-        public bool isCRF { get; set; }
+        public int bitrate { get; set; } // 0.CRF ; 1.CQ ; 2.Mbps
+        public bool isNV { get; set; }
     }
 
     public sealed partial class Start : Window
@@ -233,15 +235,38 @@ namespace NachoVC.Assets
             psi.ArgumentList.Add("-i");
             psi.ArgumentList.Add(rule.fileInputPath);
 
+            if(rule.resolution != "null")
+            {
+                psi.ArgumentList.Add("-vf");
+                psi.ArgumentList.Add($"scale={rule.resolution}");
+            }
+
+            if(rule.frame != "null")
+            {
+                psi.ArgumentList.Add("-r");
+                psi.ArgumentList.Add($"{rule.frame}");
+            }
+
             psi.ArgumentList.Add("-c:v");
             psi.ArgumentList.Add(rule.Encoder);
 
-            if(rule.isCRF == true)
+            if(rule.isNV == true)
+            {
+                psi.ArgumentList.Add("-rc");
+                psi.ArgumentList.Add("vbr"); //要提供vbr等模式
+            }
+            
+            if(rule.bitrate == 0)
             {
                 psi.ArgumentList.Add("-crf");
                 psi.ArgumentList.Add(rule.CMValue);
             }
-            else
+            else if (rule.bitrate == 1)
+            {
+                psi.ArgumentList.Add("-cq");
+                psi.ArgumentList.Add($"{rule.CMValue}");
+            }
+            else if(rule.bitrate == 2)
             {
                 psi.ArgumentList.Add("-b:v");
                 psi.ArgumentList.Add($"{rule.CMValue}M");

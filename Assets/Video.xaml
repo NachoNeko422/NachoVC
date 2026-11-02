@@ -48,10 +48,10 @@
                 <DropDownButton x:Name="EncoderButton" Content="libx264">
                     <DropDownButton.Flyout >
                         <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                            <MenuFlyoutItem Text="libx264" Click="EncoderButton_Click"/>
-                            <MenuFlyoutItem Text="libx265" Click="EncoderButton_Click"/>
-                            <MenuFlyoutItem Text="h264_nvenc" Click="EncoderButton_Click"/>
-                            <MenuFlyoutItem Text="hevc_nvenc" Click="EncoderButton_Click"/>
+                            <MenuFlyoutItem x:Name="libx264" Text="libx264" Click="EncoderButton_Click"/>
+                            <MenuFlyoutItem x:Name="libx265" Text="libx265" Click="EncoderButton_Click"/>
+                            <MenuFlyoutItem x:Name="h264_nvenc" Text="h264_nvenc" Click="EncoderButton_Click"/>
+                            <MenuFlyoutItem x:Name="hevc_nvenc" Text="hevc_nvenc" Click="EncoderButton_Click"/>
                         </MenuFlyout>
                     </DropDownButton.Flyout>
                 </DropDownButton>
@@ -59,7 +59,8 @@
             <!--码率-->
             <StackPanel Orientation="Vertical" Margin="0 20 0 0">
                 <StackPanel Orientation="Horizontal">
-                    <RadioButton Content="CRF" FontSize="17" IsChecked="True" Click="CRFMode_Click"/>
+                    <RadioButton x:Name="CRFRadio" Content="CRF" FontSize="17" IsChecked="True" Click="CRFMode_Click"/>
+                    <RadioButton x:Name="CQRadio" Content="CQ" FontSize="17" IsChecked="True" Click="CQMode_Click"/>
                     <RadioButton Content="码率[Mbps]" FontSize="17" Click="MbpsMode_Click"/>
                 </StackPanel>
 
@@ -75,7 +76,7 @@
                        Margin="5 0 0 0"/>
                 </StackPanel>
 
-                <!--CRF模式-->
+                <!--CRF模式(仅限软件加速)-->
                 <StackPanel x:Name="CRFMode" Orientation="Horizontal" Margin="0 10 0 0">
                     <TextBlock Text="CRF：" FontSize="17"/>
                     <Slider x:Name="CRFSlider" Minimum="0" Maximum="51" StepFrequency="0.5"
@@ -85,6 +86,17 @@
                      TextChanged="CRFValueChange"/>
                     <TextBlock Text="CRF" FontSize="17" VerticalAlignment="Center"
                        Margin="5 0 0 0"/>
+                </StackPanel>
+                <!--CQ模式(仅限硬件加速)-->
+                <StackPanel x:Name="CQMode" Orientation="Horizontal" Margin="0 10 0 0">
+                    <TextBlock Text="CQ：" FontSize="17"/>
+                    <Slider x:Name="CQSlider" Minimum="0" Maximum="51" StepFrequency="0.5"
+                            Width="300" TickFrequency="1" TickPlacement="BottomRight" Value="23"
+                            ValueChanged="CQSlider_ValueChanged"/>
+                    <TextBox x:Name="CQValue" Margin="10 0 0 0"
+                             TextChanged="CQValueChange"/>
+                    <TextBlock Text="CQ" FontSize="17" VerticalAlignment="Center"
+                               Margin="5 0 0 0"/>
                 </StackPanel>
             </StackPanel>
             <!--CPU使用预设选择(仅限软编)-->

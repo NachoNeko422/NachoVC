@@ -41,7 +41,8 @@ public class VRule
     public string frame { get; set; }
     public string fileOutputPath { get; set; }
     public string nb_frames { get; set; }
-    public bool isCRF { get; set; }
+    public int bitrate { get; set; } // 0.CRF ; 1.CQ ; 2.Mbps
+    public bool isNV { get; set; }
 }
 
 public sealed partial class Video : Page
@@ -49,6 +50,8 @@ public sealed partial class Video : Page
     public Video()
     {
         InitializeComponent();
+        CQRadio.Visibility = Visibility.Collapsed;
+        CQMode.Visibility = Visibility.Collapsed;
         MbpsMode.Visibility = Visibility.Collapsed;
         NVPreset.Visibility = Visibility.Collapsed;
         OriginalText.Visibility = Visibility.Collapsed;
@@ -98,7 +101,13 @@ public sealed partial class Video : Page
                 videoInfo.height = (string)stream["height"];
                 videoInfo.display_aspect_ratio = (string)stream["display_aspect_ratio"];
                 videoInfo.pix_fmt = (string)stream["pix_fmt"];
-                videoInfo.r_frame_rate = (string)stream["r_frame_rate"];
+
+                string temp = (string)stream["r_frame_rate"];
+                string[] parts = temp.Split('/');
+                double.TryParse(parts[0], out double part0);
+                double.TryParse(parts[1], out double part1);
+                videoInfo.r_frame_rate = (part0 / part1).ToString("F2");
+
                 videoInfo.duration = (string)stream["duration"];
                 videoInfo.nb_frames = null;
                 if(stream.TryGetValue("nb_frames",out JToken token))
@@ -155,6 +164,18 @@ public sealed partial class Video : Page
         if(sender is MenuFlyoutItem item)
         {
             FormatButton.Content = item.Text;
+            if((string)FormatButton.Content == ".HEVC")
+            {
+                libx264.Visibility = Visibility.Collapsed;
+                h264_nvenc.Visibility = Visibility.Collapsed;
+                EncoderButton_Click(libx265, new RoutedEventArgs());
+            }
+            else
+            {
+                libx264.Visibility = Visibility.Visible;
+                h264_nvenc.Visibility = Visibility.Visible;
+                EncoderButton_Click(libx264, new RoutedEventArgs());
+            }
             string dir = Path.GetDirectoryName(outputPath);
             string nameNoExt = Path.GetFileNameWithoutExtension(outputPath);
             string ext = FormatButton.Content.ToString();
@@ -190,11 +211,26 @@ public sealed partial class Video : Page
             EncoderButton.Content = value.Text;
             if ((string)EncoderButton.Content == "libx264" || (string)EncoderButton.Content == "libx265")
             {
+                rule.isNV = false;
+                MbpsMode.Visibility = Visibility.Collapsed;
+                CQRadio.Visibility = Visibility.Collapsed;
+                CRFRadio.Visibility = Visibility.Visible;
+                CRFRadio.IsChecked = true;
+                CQMode.Visibility = Visibility.Collapsed;
+                CRFMode.Visibility = Visibility.Visible;
                 NVPreset.Visibility = Visibility.Collapsed;
                 CPUPreset.Visibility = Visibility.Visible;
             }
             else if ((string)EncoderButton.Content == "h264_nvenc" || (string)EncoderButton.Content == "hevc_nvenc")
             {
+                rule.isNV = true;
+                MbpsMode.Visibility = Visibility.Collapsed;
+                CRFRadio.Visibility = Visibility.Collapsed;
+                CQRadio.Visibility = Visibility.Visible;
+                CQRadio.IsChecked = true;
+                CRFMode.Visibility = Visibility.Collapsed;
+                CQMode.Visibility = Visibility.Visible;
+                CRFMode.Visibility = Visibility.Collapsed;
                 CPUPreset.Visibility = Visibility.Collapsed;
                 NVPreset.Visibility = Visibility.Visible;
             }
@@ -207,7 +243,7 @@ public sealed partial class Video : Page
 
     }
 
-    //CRF滑块相关
+    //CRF和CQ滑块相关
     private void CRFValueChange(object sender, TextChangedEventArgs e)
     {
         if (double.TryParse(CRFValue.Text, out double value))
@@ -225,17 +261,44 @@ public sealed partial class Video : Page
             return;
         CRFValue.Text = value.ToString();
     }
+    private void CQValueChange(object sender, TextChangedEventArgs e)
+    {
+        if (double.TryParse(CQValue.Text, out double value))
+        {
+            if (value >= CQSlider.Minimum && value <= CQSlider.Maximum)
+            {
+                CQSlider.Value = value;
+            }
+        }
+    }
+    private void CQSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        double value = e.NewValue;
+        if (CQValue == null)
+            return;
+        CQValue.Text = value.ToString();
+    }
+    
 
     //CRF和Mbps功能切换方法
     private void CRFMode_Click(object sender, RoutedEventArgs e)
     {
-        rule.isCRF = true;
+        rule.bitrate = 0;
         MbpsMode.Visibility = Visibility.Collapsed;
+        CQMode.Visibility = Visibility.Collapsed;
         CRFMode.Visibility = Visibility.Visible;
+    }
+    private void CQMode_Click(object sender, RoutedEventArgs e)
+    {
+        rule.bitrate = 1;
+        CRFMode.Visibility = Visibility.Collapsed;
+        MbpsMode.Visibility = Visibility.Collapsed;
+        CQMode.Visibility = Visibility.Visible;
     }
     private void MbpsMode_Click(object sender, RoutedEventArgs e)
     {
-        rule.isCRF = false;
+        rule.bitrate = 2;
+        CQMode.Visibility = Visibility.Collapsed;
         CRFMode.Visibility = Visibility.Collapsed;
         MbpsMode.Visibility = Visibility.Visible;
     }
@@ -337,10 +400,14 @@ public sealed partial class Video : Page
         rule.Format = FormatButton.Content.ToString();
         rule.Encoder = EncoderButton.Content.ToString();
         rule.nb_frames = nb_frames.Text;
-        if (rule.isCRF == true){
+        if (rule.bitrate == 0) {
             rule.CMValue = CRFSlider.Value.ToString();
         }
-        else{
+        else if (rule.bitrate == 1)
+        {
+            rule.CMValue = CQSlider.Value.ToString();
+        }
+        else if (rule.bitrate == 2){
             rule.CMValue = MbpsSlider.Value.ToString();
         }
 
@@ -368,7 +435,60 @@ public sealed partial class Video : Page
                 }
                 else
                 {
-                    rule.resolution = ResolutionButton169.Content.ToString();
+                    string temp = ResolutionButton169.Content.ToString();
+                    switch(temp)
+                    {
+                        case "8K":
+                            rule.resolution = "7680:4320";
+                            break;
+                        case "4K":
+                            rule.resolution = "3840:2160";
+                            break;
+                        case "2K":
+                            rule.resolution = "2560:1440";
+                            break;
+                        case "1080p":
+                            rule.resolution = "1920:1080";
+                            break;
+                        case "720p":
+                            rule.resolution = "1280:720";
+                            break;
+                        case "480p":
+                            rule.resolution = "854:480";
+                            break;
+                    }
+                }
+            }
+            if (videoInfo.display_aspect_ratio == "9:16")
+            {
+                if (ResolutionButton916.Content.ToString() == "保持原画")
+                {
+                    rule.resolution = "null";
+                }
+                else
+                {
+                    string temp = ResolutionButton916.Content.ToString();
+                    switch (temp)
+                    {
+                        case "8K":
+                            rule.resolution = "4320:7680";
+                            break;
+                        case "4K":
+                            rule.resolution = "2160:3840";
+                            break;
+                        case "2K":
+                            rule.resolution = "1440:2560";
+                            break;
+                        case "1080p":
+                            rule.resolution = "1080:1920";
+                            break;
+                        case "720p":
+                            rule.resolution = "720:1280";
+                            break;
+                        case "480p":
+                            rule.resolution = "480:854";
+                            break;
+                    }
                 }
             }
             if (videoInfo.display_aspect_ratio == "4:3")
@@ -379,7 +499,8 @@ public sealed partial class Video : Page
                 }
                 else
                 {
-                    rule.resolution = ResolutionButton43.Content.ToString();
+                    string str = ResolutionButton43.Content.ToString();
+                    rule.resolution = str.Replace("x", ":");
                 }
             }
             if (videoInfo.display_aspect_ratio == "16:10")
@@ -390,8 +511,18 @@ public sealed partial class Video : Page
                 }
                 else
                 {
-                    rule.resolution = ResolutionButton1610.Content.ToString();
+                    string str = ResolutionButton1610.Content.ToString();
+                    rule.resolution = str.Replace("x", ":");
                 }
+            }
+            if((string)FPSButton.Content == "保持原帧率")
+            {
+                rule.frame = "null";
+            }
+            else
+            {
+                string str = FPSButton.Content.ToString();
+                rule.frame = str.Replace("FPS", "");
             }
         }
 
@@ -409,4 +540,5 @@ public sealed partial class Video : Page
         startWindow.Activate();
     }
 
+    
 }
