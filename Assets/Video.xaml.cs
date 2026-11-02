@@ -1,22 +1,24 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices.WindowsRuntime;
-using Windows.Foundation;
-using Windows.Foundation.Collections;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
-using System.Threading.Tasks;
-using System.Text.Json.Nodes;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using Microsoft.UI.Xaml.Media.Imaging;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices.WindowsRuntime;
+using System.Text;
+using System.Threading.Tasks;
+using Windows.Foundation;
+using Windows.Foundation.Collections;
+using Windows.System;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -26,6 +28,22 @@ namespace NachoVC.Assets;
 /// <summary>
 /// An empty page that can be used on its own or navigated to within a Frame.
 /// </summary>
+/// 
+
+public class VRule
+{
+    public string fileInputPath { get; set; }
+    public string Format { get; set; }
+    public string Encoder { get; set; }
+    public string CMValue { get; set; }
+    public string preset { get; set; }
+    public string resolution { get; set; }
+    public string frame { get; set; }
+    public string fileOutputPath { get; set; }
+    public string nb_frames { get; set; }
+    public bool isCRF { get; set; }
+}
+
 public sealed partial class Video : Page
 {
     public Video()
@@ -45,10 +63,23 @@ public sealed partial class Video : Page
         ReadVideoInfo(id);
     }
 
+    VRule rule = new();
+
+    public MainWindow MainWin { get; set; }
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        if (e.Parameter is MainWindow win)
+        {
+            MainWin = win;
+        }
+    }
+
     //读取视频信息
     VideoInfo videoInfo = new();
     AudioInfo audioInfo = new();
-
+    string inputPath;
+    string outputPath;
     private void ReadVideoInfo(string id)
     {
         JObject json = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{id}.json")));
@@ -69,6 +100,9 @@ public sealed partial class Video : Page
                 videoInfo.pix_fmt = (string)stream["pix_fmt"];
                 videoInfo.r_frame_rate = (string)stream["r_frame_rate"];
                 videoInfo.duration = (string)stream["duration"];
+                videoInfo.nb_frames = null;
+                if(stream.TryGetValue("nb_frames",out JToken token))
+                    videoInfo.nb_frames = (string)stream["nb_frames"];
 
             }
             else if (type == "audio")
@@ -88,6 +122,10 @@ public sealed partial class Video : Page
         pix_fmt_videoinfo.Text = videoInfo.pix_fmt;
         r_frame_rate_videoinfo.Text = videoInfo.r_frame_rate;
         duration_videoinfo.Text = videoInfo.duration;
+        if(videoInfo.nb_frames ==null)
+            nb_frames.Text = "unknow";
+        else
+            nb_frames.Text = videoInfo.nb_frames;
 
         //音频信息
         codec_name_audioinfo.Text = audioInfo.codec_name;
@@ -96,14 +134,32 @@ public sealed partial class Video : Page
         channel_layout_audioinfo.Text = audioInfo.channel_layout;
 
         CoverImage.Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{id}.jpg")));
-    }
 
+        inputPath = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Path.txt"));
+        File.Delete(Path.Combine(AppContext.BaseDirectory, "Path.txt"));
+
+        string dir = Path.GetDirectoryName(inputPath);
+        string nameNoExt = Path.GetFileNameWithoutExtension(inputPath);
+        string ext = FormatButton.Content.ToString();
+        outputPath = Path.Combine(dir, $"{nameNoExt}_output{ext}");
+
+        OutputPath.Text = outputPath;
+    }
+    private void OutputPath_Changed(object sender, TextChangedEventArgs e)
+    {
+        outputPath = OutputPath.Text;
+    }
     //切换目标格式的功能
     private void FormatClick(object sender, RoutedEventArgs e)
     {
         if(sender is MenuFlyoutItem item)
         {
             FormatButton.Content = item.Text;
+            string dir = Path.GetDirectoryName(outputPath);
+            string nameNoExt = Path.GetFileNameWithoutExtension(outputPath);
+            string ext = FormatButton.Content.ToString();
+            outputPath = Path.Combine(dir, $"{nameNoExt}{ext}");
+            OutputPath.Text = outputPath;
         }
     }
 
@@ -173,11 +229,13 @@ public sealed partial class Video : Page
     //CRF和Mbps功能切换方法
     private void CRFMode_Click(object sender, RoutedEventArgs e)
     {
+        rule.isCRF = true;
         MbpsMode.Visibility = Visibility.Collapsed;
         CRFMode.Visibility = Visibility.Visible;
     }
     private void MbpsMode_Click(object sender, RoutedEventArgs e)
     {
+        rule.isCRF = false;
         CRFMode.Visibility = Visibility.Collapsed;
         MbpsMode.Visibility = Visibility.Visible;
     }
@@ -209,10 +267,17 @@ public sealed partial class Video : Page
     }
     private void KeepOriginal_UnChecked(object sender, RoutedEventArgs e)
     {
-        if (ResolutionButton43 is null || FPSChange is null)
+        if (ResolutionButton43 is null ||ResolutionButton1610 is null||ResolutionButton169 is null|| FPSChange is null)
             return;
         OriginalText.Visibility= Visibility.Visible;
-        ResolutionButton43.Visibility = Visibility.Visible;
+
+        if (videoInfo.display_aspect_ratio == "16:9")
+            ResolutionButton169.Visibility = Visibility.Visible;
+        if(videoInfo.display_aspect_ratio == "4:3")
+            ResolutionButton43.Visibility = Visibility.Visible;
+        if (videoInfo.display_aspect_ratio == "16:10")
+            ResolutionButton1610.Visibility = Visibility.Visible;
+
         FPSChange.Visibility = Visibility.Visible;
     }
     private void ResolutionButton169_Click(object sender, RoutedEventArgs e)
@@ -251,4 +316,97 @@ public sealed partial class Video : Page
             FPSButton.Content = value.Text;
         }
     }
+
+    public void ReturnValue(bool status)
+    {
+        if(status == true)
+        {
+            MainWin.StatusBar.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0x14, 0x14, 0x14));
+            MainWin.RootBorder.BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 0x14, 0x14, 0x14));
+            MainWin.StatusText.Text = "Status: Ready";
+            RunButton.Visibility = Visibility.Visible;
+        }
+    }
+
+    //开始按钮
+    private void RunButton_Click(object sender, RoutedEventArgs e)
+    {
+
+
+        rule.fileInputPath = inputPath;
+        rule.Format = FormatButton.Content.ToString();
+        rule.Encoder = EncoderButton.Content.ToString();
+        rule.nb_frames = nb_frames.Text;
+        if (rule.isCRF == true){
+            rule.CMValue = CRFSlider.Value.ToString();
+        }
+        else{
+            rule.CMValue = MbpsSlider.Value.ToString();
+        }
+
+        if(EncoderButton.Content.ToString() == "libx264" || EncoderButton.Content.ToString() == "libx265")
+        {
+            rule.preset = PresetButton.Content.ToString();
+        }
+        else if(EncoderButton.Content.ToString() == "h264_nvenc" || EncoderButton.Content.ToString() == "hevc_nvenc")
+        {
+            rule.preset = NVPresetButton.Content.ToString();
+        }
+
+        if(KeepOriginal.IsChecked == true)
+        {
+            rule.resolution = "null";
+            rule.frame = "null";
+        }
+        else
+        {
+            if(videoInfo.display_aspect_ratio == "16:9")
+            {
+                if(ResolutionButton169.Content.ToString() == "保持原画")
+                {
+                    rule.resolution = "null";
+                }
+                else
+                {
+                    rule.resolution = ResolutionButton169.Content.ToString();
+                }
+            }
+            if (videoInfo.display_aspect_ratio == "4:3")
+            {
+                if (ResolutionButton43.Content.ToString() == "保持原画")
+                {
+                    rule.resolution = "null";
+                }
+                else
+                {
+                    rule.resolution = ResolutionButton43.Content.ToString();
+                }
+            }
+            if (videoInfo.display_aspect_ratio == "16:10")
+            {
+                if (ResolutionButton1610.Content.ToString() == "保持原画")
+                {
+                    rule.resolution = "null";
+                }
+                else
+                {
+                    rule.resolution = ResolutionButton1610.Content.ToString();
+                }
+            }
+        }
+
+        rule.fileOutputPath = outputPath;
+
+        //输出信息为json
+        string json = JsonConvert.SerializeObject(rule, Formatting.Indented);
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "VideoCFG.json"), json);
+
+        MainWin.StatusBar.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0x7A, 0x21, 0x01));
+        MainWin.RootBorder.BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 0x7A, 0x21, 0x01));
+        MainWin.StatusText.Text = "Status: Running...";
+        RunButton.Visibility = Visibility.Collapsed;
+        Start startWindow = new(this);
+        startWindow.Activate();
+    }
+
 }

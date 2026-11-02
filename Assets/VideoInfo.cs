@@ -16,5 +16,6 @@ namespace NachoVC.Assets
         public string pix_fmt { get; set; }//颜色格式
         public string r_frame_rate { get; set; }//帧率
         public string duration { get; set; }//时长
+        public string nb_frames { get; set; }//总帧数
     }
 }

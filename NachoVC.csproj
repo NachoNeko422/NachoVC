@@ -14,7 +14,12 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Content Remove="Assets\Start.xaml" />
+    <Content Remove="Assets\Start.xaml.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Remove="Assets\dll\FFprobe.dll" />
+    <None Remove="Assets\Start.xaml" />
   </ItemGroup>
 
   <ItemGroup>
@@ -71,6 +76,11 @@
     <Reference Include="NachoConverts">
       <HintPath>Assets\dll\NachoConverts.dll</HintPath>
     </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Page Update="Assets\Start.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
   </ItemGroup>
 
   <!--

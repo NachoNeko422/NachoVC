@@ -94,6 +94,7 @@ namespace NachoVC
                 StatusText.Text = "Status: Loading";
                 string GUID = $"{Guid.NewGuid():N}";
                 File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"GUID.txt"),GUID);
+                File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"Path.txt"), items[0].Path);
                 NachoConvert nachoDLL = new(FPath,GUID);
 
                 Task<int> infoTask = nachoDLL.GetMediaInfoAsync(items[0].Path);
@@ -106,7 +107,7 @@ namespace NachoVC
 
                 if (infoResult == 0 && coverResult == 0)
                 {
-                    MainFrame.Navigate(typeof(Video));
+                    MainFrame.Navigate(typeof(Video),this);
                     StatusText.Text = "Status: Ready";
                 }
                 

@@ -13,7 +13,7 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Border BorderBrush="#141414" BorderThickness="1" CornerRadius="6">
+    <Border x:Name="RootBorder" BorderBrush="#141414" BorderThickness="1" CornerRadius="6" x:FieldModifier="public">
         <Grid Background="#1c1c1c">
             <Grid.RowDefinitions>
                 <RowDefinition Height="31"/>
@@ -70,8 +70,8 @@
             </Grid>
             
             <!--底部状态栏-->
-            <StackPanel Grid.Row="3" Background="#141414">
-                <TextBlock x:Name="StatusText" Text="Status: Ready" Margin="20 2 0 0"/>
+            <StackPanel x:Name="StatusBar" Grid.Row="3" Background="#141414" x:FieldModifier="public">
+                <TextBlock x:Name="StatusText" Text="Status: Ready" Margin="20 2 0 0" x:FieldModifier="public"/>
             </StackPanel>
         </Grid>
     </Border>
