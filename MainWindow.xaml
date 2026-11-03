@@ -13,11 +13,11 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Border x:Name="RootBorder" BorderBrush="#141414" BorderThickness="1" CornerRadius="6" x:FieldModifier="public">
+    <Border x:Name="RootBorder" BorderBrush="#141414" BorderThickness="0.1" CornerRadius="6" x:FieldModifier="public">
         <Grid Background="#1c1c1c">
             <Grid.RowDefinitions>
+                <RowDefinition Height="30"/>
                 <RowDefinition Height="31"/>
-                <RowDefinition Height="28"/>
                 <RowDefinition/>
                 <RowDefinition Height="25"/>
             </Grid.RowDefinitions>
@@ -33,8 +33,13 @@
             <StackPanel Grid.Row="1" Orientation="Horizontal">
                 <Border Grid.Row="1" Width="900" BorderBrush="#0e0e0e" BorderThickness="1"
                         HorizontalAlignment="Left" Margin="5 0 0 0" CornerRadius="5">
-                    <StackPanel Background="#262626">
-
+                    <StackPanel Background="#262626" Orientation="Horizontal">
+                        <ToggleButton x:Name="HomeButton" Content="HOME" FontSize="11" FontWeight="Bold" Margin="4 2 2 2"
+                                      IsChecked="True" Checked="HomeButton_Click"/>
+                        <ToggleButton x:Name="VideoButton" Content="VIDEO" FontSize="11" FontWeight="Bold" Margin="2"
+                                      IsChecked="False" IsHitTestVisible="False"/>
+                        <ToggleButton x:Name="MKVButton" Content="MKV" FontSize="11" FontWeight="Bold" Margin="2"
+                                      IsChecked="False" Checked="MKVButton_Click"/>
                     </StackPanel>
                 </Border>
             </StackPanel>

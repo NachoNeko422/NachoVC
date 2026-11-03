@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.Windows.Storage.Pickers;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -19,7 +20,8 @@ using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
 using Windows.System;
-
+using Windows.UI.WindowManagement;
+using WinRT.Interop;
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
 
@@ -156,6 +158,13 @@ public sealed partial class Video : Page
     }
     private void OutputPath_Changed(object sender, TextChangedEventArgs e)
     {
+        if (string.IsNullOrEmpty(OutputPath.Text))
+            return;
+        string noExt = Path.GetFileNameWithoutExtension(OutputPath.Text);
+        string dir = Path.GetDirectoryName(OutputPath.Text);
+        if (string.IsNullOrEmpty(dir))
+            return;
+        OutputPath.Text = Path.Combine(dir, noExt + FormatButton.Content.ToString());
         outputPath = OutputPath.Text;
     }
     //切换目标格式的功能
@@ -319,18 +328,21 @@ public sealed partial class Video : Page
         }
     }
 
-    //分辨率缩放(应在读取视频信息功能完善后改一下这里，现在总是4:3)
+    //分辨率缩放
     private void KeepOriginal_Checked(object sender, RoutedEventArgs e)
     {
-        if (ResolutionButton43 is null || FPSChange is null)
+        if (ResolutionButton43 is null || ResolutionButton1610 is null || ResolutionButton169 is null|| ResolutionButton916 is null || FPSChange is null)
             return;
         OriginalText.Visibility = Visibility.Collapsed;
         ResolutionButton43.Visibility = Visibility.Collapsed;
+        ResolutionButton169.Visibility = Visibility.Collapsed;
+        ResolutionButton1610.Visibility = Visibility.Collapsed;
+        ResolutionButton916.Visibility = Visibility.Collapsed;
         FPSChange.Visibility = Visibility.Collapsed;
     }
     private void KeepOriginal_UnChecked(object sender, RoutedEventArgs e)
     {
-        if (ResolutionButton43 is null ||ResolutionButton1610 is null||ResolutionButton169 is null|| FPSChange is null)
+        if (ResolutionButton43 is null ||ResolutionButton1610 is null||ResolutionButton169 is null || ResolutionButton916 is null || FPSChange is null)
             return;
         OriginalText.Visibility= Visibility.Visible;
 
@@ -340,6 +352,8 @@ public sealed partial class Video : Page
             ResolutionButton43.Visibility = Visibility.Visible;
         if (videoInfo.display_aspect_ratio == "16:10")
             ResolutionButton1610.Visibility = Visibility.Visible;
+        if(videoInfo.display_aspect_ratio == "9:16")
+            ResolutionButton916.Visibility = Visibility.Visible;
 
         FPSChange.Visibility = Visibility.Visible;
     }
@@ -379,6 +393,27 @@ public sealed partial class Video : Page
             FPSButton.Content = value.Text;
         }
     }
+    //浏览路径
+    private async void PathButton_Click(object sender, RoutedEventArgs e)
+    {
+        var windowId = XamlRoot.ContentIslandEnvironment.AppWindowId;
+        var folderPicker = new FolderPicker(windowId)
+        {
+            CommitButtonText = "选择输出文件夹"
+        };
+
+        var folder = await folderPicker.PickSingleFolderAsync();
+        if (folder != null)
+        {
+            string dir = folder.Path;
+            string noExt = Path.GetFileNameWithoutExtension(OutputPath.Text);
+            OutputPath.Text = Path.Combine(dir, noExt + FormatButton.Content.ToString());
+        }
+        else
+        {
+            return;
+        }
+    }
 
     public void ReturnValue(bool status)
     {
@@ -394,8 +429,7 @@ public sealed partial class Video : Page
     //开始按钮
     private void RunButton_Click(object sender, RoutedEventArgs e)
     {
-
-
+        
         rule.fileInputPath = inputPath;
         rule.Format = FormatButton.Content.ToString();
         rule.Encoder = EncoderButton.Content.ToString();

@@ -107,6 +107,9 @@ namespace NachoVC
 
                 if (infoResult == 0 && coverResult == 0)
                 {
+                    HomeButton.IsChecked = false;
+                    MKVButton.IsChecked = false;
+                    VideoButton.IsChecked = true;
                     MainFrame.Navigate(typeof(Video),this);
                     StatusText.Text = "Status: Ready";
                 }
@@ -119,11 +122,33 @@ namespace NachoVC
             }
             else
             {
+                HomeButton.IsChecked = false;
+                MKVButton.IsChecked = false;
+                VideoButton.IsChecked = false;
                 MainFrame.Navigate(typeof(Error));
                 StatusText.Text = "Status: Error ❌";
             }
             PathTextBox.Text = items[0].Path;
 
         }
+
+        private void HomeButton_Click(object sender, RoutedEventArgs e)
+        {
+            HomeButton.IsChecked = true;
+            if (MKVButton is null || VideoButton is null)
+                return;
+            MKVButton.IsChecked = false;
+            VideoButton.IsChecked = false;
+            MainFrame.Navigate(typeof(Home));
+        }
+
+        private void MKVButton_Click(object sender, RoutedEventArgs e)
+        {
+            HomeButton.IsChecked = false;
+            VideoButton.IsChecked = false;
+            MKVButton.IsChecked = true;
+            MainFrame.Navigate(typeof(MKV));
+        }
+
     }
 }

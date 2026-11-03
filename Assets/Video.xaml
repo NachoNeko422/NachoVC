@@ -71,7 +71,7 @@
                     Width="300" TickFrequency="5" TickPlacement="BottomRight" Value="12"
                     ValueChanged="MbpsSlider_ValueChanged"/>
                     <TextBox x:Name="MbpsValue" Margin="10 0 0 0"
-                     TextChanged="MbpsValueChange"/>
+                     TextChanged="MbpsValueChange" Text="12"/>
                     <TextBlock Text="Mbps" FontSize="17" VerticalAlignment="Center"
                        Margin="5 0 0 0"/>
                 </StackPanel>
@@ -83,7 +83,7 @@
                     Width="300" TickFrequency="1" TickPlacement="BottomRight" Value="23"
                     ValueChanged="CRFSlider_ValueChanged"/>
                     <TextBox x:Name="CRFValue" Margin="10 0 0 0"
-                     TextChanged="CRFValueChange"/>
+                     TextChanged="CRFValueChange" Text="23"/>
                     <TextBlock Text="CRF" FontSize="17" VerticalAlignment="Center"
                        Margin="5 0 0 0"/>
                 </StackPanel>
@@ -94,7 +94,7 @@
                             Width="300" TickFrequency="1" TickPlacement="BottomRight" Value="23"
                             ValueChanged="CQSlider_ValueChanged"/>
                     <TextBox x:Name="CQValue" Margin="10 0 0 0"
-                             TextChanged="CQValueChange"/>
+                             TextChanged="CQValueChange" Text="23"/>
                     <TextBlock Text="CQ" FontSize="17" VerticalAlignment="Center"
                                Margin="5 0 0 0"/>
                 </StackPanel>
@@ -139,7 +139,7 @@
             <StackPanel Margin="0 20 0 0">
                 <ToggleButton x:Name="KeepOriginal" Content="保持原画" IsChecked="True"
                       Checked="KeepOriginal_Checked" Unchecked="KeepOriginal_UnChecked"/>
-                <StackPanel Margin="0 10 0 0" Orientation="Horizontal">
+                <StackPanel x:Name="ResolutionMode" Margin="0 10 0 0" Orientation="Horizontal">
                     <TextBlock x:Name="OriginalText" Text="分辨率缩放：" FontSize="17"/>
                     <!--16:9-->
                     <DropDownButton x:Name="ResolutionButton169" Content="保持原画">
@@ -271,7 +271,7 @@
                         <TextBlock x:Name="duration_videoinfo"/>
                     </StackPanel>
                 </StackPanel>
-                
+
                 <!--音频信息-->
                 <StackPanel Grid.Column="0" Grid.Row="1" Orientation="Vertical">
                     <StackPanel Orientation="Horizontal">
@@ -294,10 +294,12 @@
                         <TextBlock Text="声道数："/>
                         <TextBlock x:Name="channels_audioinfo"/>
                     </StackPanel>
-                    
+
                 </StackPanel>
+
             </Grid>
         </StackPanel>
+        
         <StackPanel Grid.Column="0" Grid.Row="1" Orientation="Vertical">
             <StackPanel Orientation="Horizontal" Margin="10 20 0 0" >
                 <TextBlock Text="输出路径：" FontSize="17" VerticalAlignment="Center"/>
@@ -305,9 +307,21 @@
             </StackPanel>
         </StackPanel>
 
-        <StackPanel Grid.Column="1" Grid.Row="1">
-            <Button x:Name="RunButton" HorizontalAlignment="Right" Width="95" Height="45" Background="#9184ee"
-                    Margin="0 20 130 0" Content="开始" FontSize="18" FontWeight="Bold" Click="RunButton_Click"/>
-        </StackPanel>
+        <Grid Grid.Column="1" Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+                <Button HorizontalAlignment="Left" Width="80" Height="35" Background="#9184ee"
+                        Content="浏览" Foreground="Black" Margin="0 19 0 0" Click="PathButton_Click"/>
+                
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+                <Button x:Name="RunButton" HorizontalAlignment="Right" Width="95" Height="45" Background="#9184ee"
+                        Margin="0 20 130 0" Content="开始" FontSize="18" FontWeight="Bold" Click="RunButton_Click"/>
+            </StackPanel>
+        </Grid>
     </Grid>
 </Page>
