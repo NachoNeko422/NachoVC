@@ -20,6 +20,7 @@
     <Content Remove="Assets\Home.xaml.cs" />
     <Content Remove="Assets\MKV.xaml" />
     <Content Remove="Assets\MKV.xaml.cs" />
+    <Content Remove="Assets\VRule.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Remove="Assets\Home.xaml" />

@@ -32,21 +32,6 @@ namespace NachoVC.Assets
     /// </summary>
     /// 
 
-    public class SRule
-    {
-        public string fileInputPath { get; set; }
-        public string Format { get; set; }
-        public string Encoder { get; set; }
-        public string CMValue { get; set; }
-        public string preset { get; set; }
-        public string resolution { get; set; }
-        public string frame { get; set; }
-        public string fileOutputPath { get; set; }
-        public string nb_frames { get; set; }
-        public int bitrate { get; set; } // 0.CRF ; 1.CQ ; 2.Mbps
-        public bool isNV { get; set; }
-    }
-
     public sealed partial class Start : Window
     {
         private Video _mainPage;
@@ -70,7 +55,7 @@ namespace NachoVC.Assets
 
             _mainPage = page;
 
-            rule = JsonConvert.DeserializeObject<SRule>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "VideoCFG.json")));
+            rule = JsonConvert.DeserializeObject<VRule>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "VideoCFG.json")));
             File.Delete(Path.Combine(AppContext.BaseDirectory, "VideoCFG.json"));
             if(rule.nb_frames != "unknow")
             {
@@ -98,7 +83,7 @@ namespace NachoVC.Assets
         }
 
         int result;
-        public SRule rule;
+        public VRule rule;
         public string ffmpegPath = Path.Combine(AppContext.BaseDirectory, "Assets", "ffmpeg", "bin", "ffmpeg.exe");
         public string Frame { get; private set; } = "0";
         public string Speed { get; private set; } = "0x";

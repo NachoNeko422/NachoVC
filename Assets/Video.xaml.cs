@@ -32,36 +32,28 @@ namespace NachoVC.Assets;
 /// </summary>
 /// 
 
-public class VRule
-{
-    public string fileInputPath { get; set; }
-    public string Format { get; set; }
-    public string Encoder { get; set; }
-    public string CMValue { get; set; }
-    public string preset { get; set; }
-    public string resolution { get; set; }
-    public string frame { get; set; }
-    public string fileOutputPath { get; set; }
-    public string nb_frames { get; set; }
-    public int bitrate { get; set; } // 0.CRF ; 1.CQ ; 2.Mbps
-    public bool isNV { get; set; }
-}
-
 public sealed partial class Video : Page
 {
     public Video()
     {
         InitializeComponent();
-        CQRadio.Visibility = Visibility.Collapsed;
-        CQMode.Visibility = Visibility.Collapsed;
-        MbpsMode.Visibility = Visibility.Collapsed;
-        NVPreset.Visibility = Visibility.Collapsed;
-        OriginalText.Visibility = Visibility.Collapsed;
-        ResolutionButton169.Visibility = Visibility.Collapsed;
-        ResolutionButton1610.Visibility = Visibility.Collapsed;
-        ResolutionButton43.Visibility = Visibility.Collapsed;
-        ResolutionButton916.Visibility = Visibility.Collapsed;
-        FPSChange.Visibility = Visibility.Collapsed;
+        UIElement[] controls =
+        {
+            CQRadio,
+            CQMode,
+            MbpsMode,
+            NVPreset,
+            OriginalText,
+            ResolutionButton169,
+            ResolutionButton1610,
+            ResolutionButton43,
+            ResolutionButton916,
+            FPSChange
+        };
+        foreach(UIElement i in controls)
+        {
+            i.Visibility = Visibility.Collapsed;
+        }
 
         string id = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "GUID.txt"));
         File.Delete(Path.Combine(AppContext.BaseDirectory, "GUID.txt"));
@@ -85,6 +77,15 @@ public sealed partial class Video : Page
     AudioInfo audioInfo = new();
     string inputPath;
     string outputPath;
+
+    //设置控件可见性
+    private void SetVisibility(Visibility visibility, params UIElement[] controls)
+    {
+        foreach (var control in controls)
+        {
+            control.Visibility = visibility;
+        }
+    }
     private void ReadVideoInfo(string id)
     {
         JObject json = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{id}.json")));
@@ -175,14 +176,12 @@ public sealed partial class Video : Page
             FormatButton.Content = item.Text;
             if((string)FormatButton.Content == ".HEVC")
             {
-                libx264.Visibility = Visibility.Collapsed;
-                h264_nvenc.Visibility = Visibility.Collapsed;
+                SetVisibility(Visibility.Collapsed, libx264, h264_nvenc);
                 EncoderButton_Click(libx265, new RoutedEventArgs());
             }
             else
             {
-                libx264.Visibility = Visibility.Visible;
-                h264_nvenc.Visibility = Visibility.Visible;
+                SetVisibility(Visibility.Visible, libx264, h264_nvenc);
                 EncoderButton_Click(libx264, new RoutedEventArgs());
             }
             string dir = Path.GetDirectoryName(outputPath);
@@ -221,32 +220,24 @@ public sealed partial class Video : Page
             if ((string)EncoderButton.Content == "libx264" || (string)EncoderButton.Content == "libx265")
             {
                 rule.isNV = false;
-                MbpsMode.Visibility = Visibility.Collapsed;
-                CQRadio.Visibility = Visibility.Collapsed;
+                SetVisibility(Visibility.Collapsed, MbpsMode, CQRadio);
                 CRFRadio.Visibility = Visibility.Visible;
                 CRFRadio.IsChecked = true;
-                CQMode.Visibility = Visibility.Collapsed;
-                CRFMode.Visibility = Visibility.Visible;
-                NVPreset.Visibility = Visibility.Collapsed;
-                CPUPreset.Visibility = Visibility.Visible;
+                SetVisibility(Visibility.Collapsed, CQMode,NVPreset);
+                SetVisibility(Visibility.Visible, CRFMode, CPUPreset);
             }
             else if ((string)EncoderButton.Content == "h264_nvenc" || (string)EncoderButton.Content == "hevc_nvenc")
             {
                 rule.isNV = true;
-                MbpsMode.Visibility = Visibility.Collapsed;
-                CRFRadio.Visibility = Visibility.Collapsed;
+                SetVisibility(Visibility.Collapsed, MbpsMode, CRFRadio);
                 CQRadio.Visibility = Visibility.Visible;
                 CQRadio.IsChecked = true;
-                CRFMode.Visibility = Visibility.Collapsed;
-                CQMode.Visibility = Visibility.Visible;
-                CRFMode.Visibility = Visibility.Collapsed;
-                CPUPreset.Visibility = Visibility.Collapsed;
-                NVPreset.Visibility = Visibility.Visible;
+                SetVisibility(Visibility.Collapsed, CRFMode, CPUPreset);
+                SetVisibility(Visibility.Visible, CQMode, NVPreset);
             }
             else
             {
-                CPUPreset.Visibility = Visibility.Collapsed;
-                NVPreset.Visibility = Visibility.Collapsed;
+                SetVisibility(Visibility.Collapsed, CPUPreset, NVPreset);
             }
         }
 
@@ -293,22 +284,19 @@ public sealed partial class Video : Page
     private void CRFMode_Click(object sender, RoutedEventArgs e)
     {
         rule.bitrate = 0;
-        MbpsMode.Visibility = Visibility.Collapsed;
-        CQMode.Visibility = Visibility.Collapsed;
+        SetVisibility(Visibility.Collapsed, MbpsMode, CQMode);
         CRFMode.Visibility = Visibility.Visible;
     }
     private void CQMode_Click(object sender, RoutedEventArgs e)
     {
         rule.bitrate = 1;
-        CRFMode.Visibility = Visibility.Collapsed;
-        MbpsMode.Visibility = Visibility.Collapsed;
+        SetVisibility(Visibility.Collapsed, CRFMode, MbpsMode);
         CQMode.Visibility = Visibility.Visible;
     }
     private void MbpsMode_Click(object sender, RoutedEventArgs e)
     {
         rule.bitrate = 2;
-        CQMode.Visibility = Visibility.Collapsed;
-        CRFMode.Visibility = Visibility.Collapsed;
+        SetVisibility(Visibility.Collapsed, CQMode, CRFMode);
         MbpsMode.Visibility = Visibility.Visible;
     }
 
