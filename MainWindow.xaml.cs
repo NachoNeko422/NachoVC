@@ -6,8 +6,8 @@ using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
-using NachoConverter;
 using NachoVC.Assets;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,6 +17,7 @@ using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
+using Windows.Media.Audio;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -50,11 +51,11 @@ namespace NachoVC
         }
 
         string FPath = Path.Combine(AppContext.BaseDirectory,"Assets","ffmpeg","bin");
-        
+        string MPath = Path.Combine(AppContext.BaseDirectory, "Assets", "mkvtoolnix");
         HashSet<string> videoSuffix = new(StringComparer.OrdinalIgnoreCase)
         {
             ".mp4",".mkv",".avi",".mov",".wmv",".flv",".webm",".m4v",".mpeg",".mpg",".3gp",".ts",".mts",".m2ts",
-            ".vob",".ogv",".rm",".rmvb",".asf",".divx",".f4v",".mxf",".m2v",".3g2"
+            ".vob",".ogv",".rm",".rmvb",".asf",".divx",".f4v",".mxf",".m2v",".3g2",".h264"
         };
         HashSet<string> audioSuffix = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -80,7 +81,44 @@ namespace NachoVC
                 e.Handled = true;
             }
         }
+        private async Task<bool> GetStreamsCount(string GUID,string path)
+        {
+            int videoCount = 0;
+            int audioCount = 0;
+            bool hasSubtitle = false;
+            NachoConvert nachoDLL = new(FPath,MPath, GUID);
+            int streamsInfo = await nachoDLL.GetStreamsCount(path);
 
+            JObject streamsJson = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{GUID}Info.json")));
+            JArray streamArr = (JArray)streamsJson["streams"];
+
+            foreach (JObject jo in streamArr.Cast<JObject>())
+            {
+                string type = (string)jo["codec_type"];
+
+                if (type == "video")
+                {
+                    videoCount++;
+                }
+                else if (type == "audio")
+                {
+                    audioCount++;
+                }
+                else if (type == "subtitle")
+                {
+                    hasSubtitle = true; //只要有任意一条字幕轨道就置true
+                }
+            }
+
+            if (videoCount <= 1 && audioCount <= 1 && hasSubtitle == false)
+            {
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
         private async void PathTextBox_Drop(object sender, DragEventArgs e)
         {
             if (!e.DataView.Contains(StandardDataFormats.StorageItems))
@@ -93,25 +131,45 @@ namespace NachoVC
                 
                 StatusText.Text = "Status: Loading";
                 string GUID = $"{Guid.NewGuid():N}";
-                File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"GUID.txt"),GUID);
-                File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"Path.txt"), items[0].Path);
-                NachoConvert nachoDLL = new(FPath,GUID);
+                bool result = await GetStreamsCount(GUID, items[0].Path);
+                NachoConvert nachoDLL = new(FPath, MPath, GUID);
+                int infoTask = await nachoDLL.GetMediaInfoAsync(items[0].Path);
 
-                Task<int> infoTask = nachoDLL.GetMediaInfoAsync(items[0].Path);
-                Task<int> coverTask = nachoDLL.GetThumbnailAsync(items[0].Path);
+                JObject json = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{GUID}.json")));
+                JArray streams = (JArray)json["streams"];
+                string hasAVC = "true";
+                string rFrameRateStr = "60";
+                foreach (JObject stream in streams)
+                {
+                    hasAVC = (string)stream["is_avc"];
+                    rFrameRateStr = (string)stream["r_frame_rate"];
+                }
+                if(hasAVC == null)
+                {
+                    hasAVC = "true";
+                }
+                int coverResult = await nachoDLL.GetThumbnailAsync(items[0].Path,hasAVC, rFrameRateStr);
 
-                int[] results = await Task.WhenAll(infoTask, coverTask);
-
-                int infoResult = results[0];
-                int coverResult = results[1];
-
-                if (infoResult == 0 && coverResult == 0)
+                if (infoTask == 0 && result)
                 {
                     HomeButton.IsChecked = false;
                     MKVButton.IsChecked = false;
                     VideoButton.IsChecked = true;
-                    MainFrame.Navigate(typeof(Video),this);
+                    MainFrame.Navigate(typeof(Video),(win: this, guid: GUID, path: items[0].Path,isRaw:hasAVC));
                     StatusText.Text = "Status: Ready";
+                }
+                else
+                {
+                    int Task = await nachoDLL.GetMultiTrackInfoAsync(items[0].Path);
+                    if(Task == 0)
+                    {
+                        HomeButton.IsChecked = false;
+                        VideoButton.IsChecked = false;
+                        MKVButton.IsChecked = true;
+                        MainFrame.Navigate(typeof(MultiTrack), (win: this, guid: GUID, path: items[0].Path));
+                        StatusText.Text = "Status: Ready";
+                    }
+                    
                 }
                 
             }
@@ -147,7 +205,7 @@ namespace NachoVC
             HomeButton.IsChecked = false;
             VideoButton.IsChecked = false;
             MKVButton.IsChecked = true;
-            MainFrame.Navigate(typeof(MKV));
+            MainFrame.Navigate(typeof(MultiTrack));
         }
 
     }

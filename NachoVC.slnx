@@ -4,7 +4,6 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="../NachoConverts/NachoConverts.csproj" Id="e9f2cf9e-add8-4f09-b4e8-4c84b0f5ded0" />
   <Project Path="NachoVC.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />
     <Platform Solution="*|x64" Project="x64" />

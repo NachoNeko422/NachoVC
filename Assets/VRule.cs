@@ -19,5 +19,7 @@ namespace NachoVC.Assets
         public string nb_frames { get; set; }
         public int bitrate { get; set; } // 0.CRF ; 1.CQ ; 2.Mbps
         public bool isNV { get; set; }
+        public bool isRaw { get; set; }
+        public string RawFixFPS { get; set; }
     }
 }

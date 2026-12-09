@@ -41,15 +41,15 @@
                     Orientation="Vertical">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Top"
                         Margin="0 20 0 0">
-                <StackPanel Width="200" Orientation="Horizontal">
+                <StackPanel x:Name="TimeUIPanel" Width="200" Orientation="Horizontal">
                     <TextBlock Text="处理时间："/>
                     <TextBlock x:Name="TimeUI"/>
                 </StackPanel>
-                <StackPanel Width="170" Orientation="Horizontal">
+                <StackPanel x:Name="SpeedUIPanel" Width="170" Orientation="Horizontal">
                     <TextBlock Text="Speed："/>
                     <TextBlock x:Name="SpeedUI"/>
                 </StackPanel>
-                <StackPanel Width="200" Orientation="Horizontal">
+                <StackPanel x:Name="FrameUIPanel" Width="200" Orientation="Horizontal">
                     <TextBlock Text="处理帧数："/>
                     <TextBlock x:Name="FrameUI"/>
                 </StackPanel>

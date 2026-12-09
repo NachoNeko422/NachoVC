@@ -54,28 +54,32 @@ public sealed partial class Video : Page
         {
             i.Visibility = Visibility.Collapsed;
         }
-
-        string id = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "GUID.txt"));
-        File.Delete(Path.Combine(AppContext.BaseDirectory, "GUID.txt"));
-        ReadVideoInfo(id);
     }
 
     VRule rule = new();
-
     public MainWindow MainWin { get; set; }
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        if (e.Parameter is MainWindow win)
+        if (e.Parameter is (MainWindow win,string guid,string path,string raw))
         {
             MainWin = win;
+            inputPath = path;
+            if(raw == "false")
+            {
+                isRaw = true;
+            }
+            else
+            {
+                isRaw = false;
+            }
+            ReadVideoInfo(guid);
         }
     }
 
-    //读取视频信息
-    VideoInfo videoInfo = new();
-    AudioInfo audioInfo = new();
+    NachoStream streamInfo = new();
     string inputPath;
+    bool isRaw;
     string outputPath;
 
     //设置控件可见性
@@ -99,56 +103,54 @@ public sealed partial class Video : Page
 
             if (type == "video")
             {
-                videoInfo.codec_name = (string)stream["codec_name"];
-                videoInfo.width = (string)stream["width"];
-                videoInfo.height = (string)stream["height"];
-                videoInfo.display_aspect_ratio = (string)stream["display_aspect_ratio"];
-                videoInfo.pix_fmt = (string)stream["pix_fmt"];
+                streamInfo.codec_name = (string)stream["codec_name"];
+                streamInfo.width = (string)stream["width"];
+                streamInfo.height = (string)stream["height"];
+                streamInfo.display_aspect_ratio = (string)stream["display_aspect_ratio"];
+                streamInfo.pix_fmt = (string)stream["pix_fmt"];
 
                 string temp = (string)stream["r_frame_rate"];
+                rule.RawFixFPS = temp;
                 string[] parts = temp.Split('/');
                 double.TryParse(parts[0], out double part0);
                 double.TryParse(parts[1], out double part1);
-                videoInfo.r_frame_rate = (part0 / part1).ToString("F2");
+                streamInfo.r_frame_rate = (part0 / part1).ToString("F2");
 
-                videoInfo.duration = (string)stream["duration"];
-                videoInfo.nb_frames = null;
+                streamInfo.duration = (string)stream["duration"];
+                streamInfo.nb_frames = null;
                 if(stream.TryGetValue("nb_frames",out JToken token))
-                    videoInfo.nb_frames = (string)stream["nb_frames"];
+                    streamInfo.nb_frames = (string)stream["nb_frames"];
 
             }
             else if (type == "audio")
             {
-                audioInfo.codec_name = (string)stream["codec_name"];
-                audioInfo.codec_type = (string)stream["codec_type"];
-                audioInfo.sample_rate = (string)stream["sample_rate"];
-                audioInfo.channels = (string)stream["channels"];
-                audioInfo.channel_layout = (string)stream["channel_layout"];
+                streamInfo.codec_name = (string)stream["codec_name"];
+                streamInfo.codec_type = (string)stream["codec_type"];
+                streamInfo.sample_rate = (string)stream["sample_rate"];
+                streamInfo.channels = (string)stream["channels"];
+                streamInfo.channel_layout = (string)stream["channel_layout"];
             }
         }
 
         //视频信息
-        codec_name_videoinfo.Text = videoInfo.codec_name;
-        resolution_videoinfo.Text = $"{videoInfo.width}x{videoInfo.height}";
-        display_aspect_ratio_videoinfo.Text = videoInfo.display_aspect_ratio;
-        pix_fmt_videoinfo.Text = videoInfo.pix_fmt;
-        r_frame_rate_videoinfo.Text = videoInfo.r_frame_rate;
-        duration_videoinfo.Text = videoInfo.duration;
-        if(videoInfo.nb_frames ==null)
+        codec_name_videoinfo.Text = streamInfo.codec_name;
+        resolution_videoinfo.Text = $"{streamInfo.width}x{streamInfo.height}";
+        display_aspect_ratio_videoinfo.Text = streamInfo.display_aspect_ratio;
+        pix_fmt_videoinfo.Text = streamInfo.pix_fmt;
+        r_frame_rate_videoinfo.Text = streamInfo.r_frame_rate;
+        duration_videoinfo.Text = streamInfo.duration;
+        if(streamInfo.nb_frames ==null)
             nb_frames.Text = "unknow";
         else
-            nb_frames.Text = videoInfo.nb_frames;
+            nb_frames.Text = streamInfo.nb_frames;
 
         //音频信息
-        codec_name_audioinfo.Text = audioInfo.codec_name;
-        sample_rate.Text = audioInfo.sample_rate;
-        channels_audioinfo.Text = audioInfo.channels;
-        channel_layout_audioinfo.Text = audioInfo.channel_layout;
+        codec_name_audioinfo.Text = streamInfo.codec_name;
+        sample_rate.Text = streamInfo.sample_rate;
+        channels_audioinfo.Text = streamInfo.channels;
+        channel_layout_audioinfo.Text = streamInfo.channel_layout;
 
         CoverImage.Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{id}.jpg")));
-
-        inputPath = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Path.txt"));
-        File.Delete(Path.Combine(AppContext.BaseDirectory, "Path.txt"));
 
         string dir = Path.GetDirectoryName(inputPath);
         string nameNoExt = Path.GetFileNameWithoutExtension(inputPath);
@@ -334,13 +336,13 @@ public sealed partial class Video : Page
             return;
         OriginalText.Visibility= Visibility.Visible;
 
-        if (videoInfo.display_aspect_ratio == "16:9")
+        if (streamInfo.display_aspect_ratio == "16:9")
             ResolutionButton169.Visibility = Visibility.Visible;
-        if(videoInfo.display_aspect_ratio == "4:3")
+        if(streamInfo.display_aspect_ratio == "4:3")
             ResolutionButton43.Visibility = Visibility.Visible;
-        if (videoInfo.display_aspect_ratio == "16:10")
+        if (streamInfo.display_aspect_ratio == "16:10")
             ResolutionButton1610.Visibility = Visibility.Visible;
-        if(videoInfo.display_aspect_ratio == "9:16")
+        if(streamInfo.display_aspect_ratio == "9:16")
             ResolutionButton916.Visibility = Visibility.Visible;
 
         FPSChange.Visibility = Visibility.Visible;
@@ -422,6 +424,7 @@ public sealed partial class Video : Page
         rule.Format = FormatButton.Content.ToString();
         rule.Encoder = EncoderButton.Content.ToString();
         rule.nb_frames = nb_frames.Text;
+        rule.isRaw = isRaw;
         if (rule.bitrate == 0) {
             rule.CMValue = CRFSlider.Value.ToString();
         }
@@ -449,7 +452,7 @@ public sealed partial class Video : Page
         }
         else
         {
-            if(videoInfo.display_aspect_ratio == "16:9")
+            if(streamInfo.display_aspect_ratio == "16:9")
             {
                 if(ResolutionButton169.Content.ToString() == "保持原画")
                 {
@@ -481,7 +484,7 @@ public sealed partial class Video : Page
                     }
                 }
             }
-            if (videoInfo.display_aspect_ratio == "9:16")
+            if (streamInfo.display_aspect_ratio == "9:16")
             {
                 if (ResolutionButton916.Content.ToString() == "保持原画")
                 {
@@ -513,7 +516,7 @@ public sealed partial class Video : Page
                     }
                 }
             }
-            if (videoInfo.display_aspect_ratio == "4:3")
+            if (streamInfo.display_aspect_ratio == "4:3")
             {
                 if (ResolutionButton43.Content.ToString() == "保持原画")
                 {
@@ -525,7 +528,7 @@ public sealed partial class Video : Page
                     rule.resolution = str.Replace("x", ":");
                 }
             }
-            if (videoInfo.display_aspect_ratio == "16:10")
+            if (streamInfo.display_aspect_ratio == "16:10")
             {
                 if (ResolutionButton1610.Content.ToString() == "保持原画")
                 {

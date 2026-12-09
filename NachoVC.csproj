@@ -12,20 +12,10 @@
     <WinUISDKReferences>false</WinUISDKReferences>
     <EnableMsixTooling>true</EnableMsixTooling>
     <Nullable>disable</Nullable>
+
 	<ApplicationIcon>Assets\img\app.ico</ApplicationIcon>
 	  
   </PropertyGroup>
-  <ItemGroup>
-    <Content Remove="Assets\Home.xaml" />
-    <Content Remove="Assets\Home.xaml.cs" />
-    <Content Remove="Assets\MKV.xaml" />
-    <Content Remove="Assets\MKV.xaml.cs" />
-    <Content Remove="Assets\VRule.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Remove="Assets\Home.xaml" />
-    <None Remove="Assets\MKV.xaml" />
-  </ItemGroup>
 
   <ItemGroup>
     <Content Include="Assets\SplashScreen.scale-200.png" />
@@ -54,10 +44,9 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.4" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
+
   <ItemGroup>
-    <Content Update="Assets\dll\NachoConverts.dll">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+
     <Content Update="Assets\img\app.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
@@ -84,13 +73,7 @@
     </Page>
   </ItemGroup>
   <ItemGroup>
-    <Reference Include="NachoConverts">
-      <HintPath>Assets\dll\NachoConverts.dll</HintPath>
-    </Reference>
-	<PublishReadyToRunExclude Include="NachoConverts.dll" />
-  </ItemGroup>
-  <ItemGroup>
-    <Page Update="Assets\MKV.xaml">
+    <Page Update="Assets\MultiTrack.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
   </ItemGroup>
