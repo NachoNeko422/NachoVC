@@ -95,12 +95,19 @@ namespace NachoVC
 
                 psi.ArgumentList.Add("-r");
                 psi.ArgumentList.Add(inputFps.ToString("0.000"));
-                psi.ArgumentList.Add("-i");
-                psi.ArgumentList.Add(filePath);
                 psi.ArgumentList.Add("-ss");
                 psi.ArgumentList.Add("2");
+                psi.ArgumentList.Add("-i");
+                psi.ArgumentList.Add(filePath);
+                psi.ArgumentList.Add("-map");
+                psi.ArgumentList.Add("0:v:0");
+                psi.ArgumentList.Add("-an");
+                psi.ArgumentList.Add("-sn");
+                psi.ArgumentList.Add("-dn");
                 psi.ArgumentList.Add("-frames:v");
                 psi.ArgumentList.Add("1");
+                psi.ArgumentList.Add("-vf");
+                psi.ArgumentList.Add("scale=480:-2");
                 psi.ArgumentList.Add("-q:v");
                 psi.ArgumentList.Add("2");
                 psi.ArgumentList.Add("-y");
@@ -119,33 +126,6 @@ namespace NachoVC
                 psi.ArgumentList.Add("-y");
                 psi.ArgumentList.Add(outputPath);
             }
-
-            return await RunProcessAsync(psi);
-        }
-
-        //判断轨道数量
-        public async Task<int> GetStreamsCount(string filePath)
-        {
-            string outputPath = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{GUID}Info.json");
-
-            ProcessStartInfo psi = new()
-            {
-                FileName = _ffprobePath,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            };
-
-            psi.ArgumentList.Add("-v");
-            psi.ArgumentList.Add("error");
-            psi.ArgumentList.Add("-show_entries");
-            psi.ArgumentList.Add("stream=index,codec_type,codec_name:stream_tags=language,title");
-            psi.ArgumentList.Add("-of");
-            psi.ArgumentList.Add("json");
-            psi.ArgumentList.Add("-o");
-            psi.ArgumentList.Add(outputPath);
-            psi.ArgumentList.Add(filePath);
 
             return await RunProcessAsync(psi);
         }

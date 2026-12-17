@@ -61,10 +61,11 @@ public sealed partial class Video : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        if (e.Parameter is (MainWindow win,string guid,string path,string raw))
+        if (e.Parameter is (MainWindow win,string guid,JArray streamsInfo,string path,string raw))
         {
             MainWin = win;
             inputPath = path;
+            
             if(raw == "false")
             {
                 isRaw = true;
@@ -73,7 +74,7 @@ public sealed partial class Video : Page
             {
                 isRaw = false;
             }
-            ReadVideoInfo(guid);
+            ReadVideoInfo(streamsInfo, guid);
         }
     }
 
@@ -90,11 +91,8 @@ public sealed partial class Video : Page
             control.Visibility = visibility;
         }
     }
-    private void ReadVideoInfo(string id)
+    private void ReadVideoInfo(JArray streams,string id)
     {
-        JObject json = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{id}.json")));
-        JArray streams = (JArray)json["streams"];
-
         if (streams is null)
             return;
         foreach (JObject stream in streams)

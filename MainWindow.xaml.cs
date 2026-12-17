@@ -81,20 +81,22 @@ namespace NachoVC
                 e.Handled = true;
             }
         }
-        private async Task<bool> GetStreamsCount(string GUID,string path)
+        private bool GetStreamsCount(JArray streamArr)
         {
             int videoCount = 0;
             int audioCount = 0;
             bool hasSubtitle = false;
-            NachoConvert nachoDLL = new(FPath,MPath, GUID);
-            int streamsInfo = await nachoDLL.GetStreamsCount(path);
-
-            JObject streamsJson = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{GUID}Info.json")));
-            JArray streamArr = (JArray)streamsJson["streams"];
 
             foreach (JObject jo in streamArr.Cast<JObject>())
             {
                 string type = (string)jo["codec_type"];
+
+                if (videoCount >= 2)
+                    return false;
+                if (audioCount >= 2)
+                    return false;
+                if (hasSubtitle == true)
+                    return false;
 
                 if (type == "video")
                 {
@@ -110,14 +112,7 @@ namespace NachoVC
                 }
             }
 
-            if (videoCount <= 1 && audioCount <= 1 && hasSubtitle == false)
-            {
-                return true;
-            }
-            else
-            {
-                return false;
-            }
+            return true;
         }
         private async void PathTextBox_Drop(object sender, DragEventArgs e)
         {
@@ -131,12 +126,13 @@ namespace NachoVC
                 
                 StatusText.Text = "Status: Loading";
                 string GUID = $"{Guid.NewGuid():N}";
-                bool result = await GetStreamsCount(GUID, items[0].Path);
                 NachoConvert nachoDLL = new(FPath, MPath, GUID);
                 int infoTask = await nachoDLL.GetMediaInfoAsync(items[0].Path);
 
                 JObject json = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{GUID}.json")));
                 JArray streams = (JArray)json["streams"];
+
+                bool result = GetStreamsCount(streams);
                 string hasAVC = "true";
                 string rFrameRateStr = "60";
                 foreach (JObject stream in streams)
@@ -155,7 +151,7 @@ namespace NachoVC
                     HomeButton.IsChecked = false;
                     MKVButton.IsChecked = false;
                     VideoButton.IsChecked = true;
-                    MainFrame.Navigate(typeof(Video),(win: this, guid: GUID, path: items[0].Path,isRaw:hasAVC));
+                    MainFrame.Navigate(typeof(Video), (win: this, guid: GUID, streamsInfo: streams, path: items[0].Path, isRaw: hasAVC));
                     StatusText.Text = "Status: Ready";
                 }
                 else
@@ -166,7 +162,7 @@ namespace NachoVC
                         HomeButton.IsChecked = false;
                         VideoButton.IsChecked = false;
                         MKVButton.IsChecked = true;
-                        MainFrame.Navigate(typeof(MultiTrack), (win: this, guid: GUID, path: items[0].Path));
+                        MainFrame.Navigate(typeof(MultiTrack), (win: this, guid: GUID, streamsInfo: streams, path: items[0].Path));
                         StatusText.Text = "Status: Ready";
                     }
                     

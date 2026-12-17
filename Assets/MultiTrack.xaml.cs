@@ -55,25 +55,23 @@ namespace NachoVC.Assets
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
-            if (e.Parameter is (MainWindow win,string guid, string path))
+            if (e.Parameter is (MainWindow win,string guid,JArray streamsInfo, string path))
             {
                 GUID = guid;
                 filePath = path;
                 MainWin = win;
-                GetStreamsInfo();
+                GetStreamsInfo(streamsInfo);
                 ReadVideoInfo();
                 ForeachStreams();
                 OutputPath.Text = Path.GetDirectoryName(path);
                 outputPath = OutputPath.Text;
             }
         }
-        private void GetStreamsInfo()
+        private void GetStreamsInfo(JArray streams)
         {
             //获取轨道信息
             JObject streamsJson = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{GUID}MultiTrackInfo.json")));
-            JObject Ffmpegjson = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assets", "Temp", $"{GUID}.json")));
             JArray tracks = (JArray)streamsJson["tracks"]!;
-            JArray streams = (JArray)Ffmpegjson["streams"]!;
             mkvInfo.date_local = (string)streamsJson["container"]?["properties"]?["date_local"];
             mkvInfo.title = (string)streamsJson["container"]?["properties"]?["title"];
             mkvInfo.muxing_application = (string)streamsJson["container"]?["properties"]?["muxing_application"];
